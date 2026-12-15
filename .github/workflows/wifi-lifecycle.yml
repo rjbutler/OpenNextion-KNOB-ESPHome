@@ -69,6 +69,10 @@ jobs:
         run: |
           c++ -std=c++17 tests/test_timer_state.cpp -o /tmp/test_timer_state
           /tmp/test_timer_state
+      - name: Test open_control slot lookup
+        run: |
+          c++ -std=c++17 tests/test_open_control.cpp -o /tmp/test_open_control
+          /tmp/test_open_control
       - uses: actions/setup-node@v4
         with:
           node-version: '24'

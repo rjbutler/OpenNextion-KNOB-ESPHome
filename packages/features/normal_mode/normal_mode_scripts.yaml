@@ -3269,6 +3269,55 @@ script:
             id(enter_normal_switch_detail).execute();
           }
 
+  # Home Assistant's open_control action: wake the screen and open the first
+  # slot that controls the entity, as if the user had turned to it and pressed.
+  - id: open_normal_control
+    mode: restart
+    parameters:
+      entity: string
+    then:
+      - lambda: |-
+          if (onx_power::sleeping) id(low_power_sleep).turn_off();
+      # Wait for the LCD and LVGL to resume before switching pages.
+      - wait_until:
+          condition:
+            lambda: return !onx_power::sleeping && !onx_power::waking;
+          timeout: 5s
+      - lambda: |-
+          if (onx_power::sleeping || onx_power::waking) {
+            ESP_LOGW("open_control", "Screen did not wake; not opening %s", entity.c_str());
+            return;
+          }
+          if (!id(ui_presenter)->is_normal_mode_active() || id(mode_manager)->is_provisioning_mode_enabled()) {
+            ESP_LOGW("open_control", "Not in normal mode; not opening %s", entity.c_str());
+            return;
+          }
+          int total = id(normal_device_count);
+          if (total < 0) total = 0;
+          if (total > static_cast<int>(custom_logic::CONFIGURABLE_DEVICE_SLOT_COUNT)) total = static_cast<int>(custom_logic::CONFIGURABLE_DEVICE_SLOT_COUNT);
+          const int slot = onx_open_control::find_slot(total,
+              [](int i) { return id(ui_presenter)->get_normal_device_entity_id(i); }, entity);
+          if (slot < 0) {
+            ESP_LOGW("open_control", "No slot controls %s", entity.c_str());
+            return;
+          }
+          const bool standby = id(ui_presenter)->is_standby_active();
+          if (id(sleep_mode_state)) id(exit_sleep_mode).execute();
+          else if (id(screen_off_state)) id(ha_screen_off).turn_off();
+          id(ui_presenter)->notify_user_activity();
+          if (!standby && id(normal_device_detail_active) && id(normal_device_detail_index) == slot &&
+              !onx_timer::popup.visible && !onx_media::idle_popup.visible) {
+            ESP_LOGI("open_control", "Slot %d already open", slot + 1);
+            return;
+          }
+          // Closes any open detail, timer popup or idle media popup first.
+          id(exit_normal_switch_detail).execute();
+          id(normal_device_selected_index) = slot;
+          if (standby) id(exit_standby_mode).execute();
+          id(show_normal_device_entry_page).execute(0);
+          id(enter_normal_switch_detail).execute();
+          ESP_LOGI("open_control", "Opened slot %d for %s", slot + 1, entity.c_str());
+
   - id: refresh_normal_timer_detail
     mode: restart
     then:

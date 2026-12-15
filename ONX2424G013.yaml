@@ -73,4 +73,5 @@ esphome:
     - onx_clock_sensors.h
     - onx_assist_external.h
     - onx_presets.h
+    - onx_open_control.h
   name: ${project_name}
