@@ -20,6 +20,10 @@ class InputRouting(unittest.TestCase):
         entry = textwrap.dedent(scripts[start:scripts.index('          if (detail_kind == NORMAL_DEVICE_DETAIL_KIND_SETTINGS)', start)])
         start = scripts.index('          const bool active =', scripts.index('  - id: refresh_normal_media_overlay'))
         overlay = textwrap.dedent(scripts[start:scripts.index('          onx_media::transport.observe', start)])
+        start = source.index('              if (id(screen_off_state)', source.index('// A control with one quick action, run directly'))
+        direct_due = textwrap.dedent(source[start:source.index('\n          then:', start)])
+        start = source.index('                const auto entity', start)
+        direct_run = textwrap.dedent(source[start:source.index('\n      - if:', start)])
         header = (root / 'custom_logic.h').read_text()
         start = header.index('enum NormalDeviceDetailKind')
         kinds = header[start:header.index('};', start) + 2]
@@ -37,7 +41,7 @@ uint32_t millis(){return clock_ms;}
 bool sleep_mode_state=false,sleep_wakeup_pending=false,standby_wakeup_pending=false;
 bool screen_off_state=false,key_long_press_handled=false,detail_long_press_exit_fired=false;
 bool normal_clear_wifi_allowed=true,ha_light_active=false,ha_light_selected_slider=false,normal_knob_event_pass=true;
-struct Key {bool state=false;uint32_t event_time_ms(){return clock_ms;}} key_btn;
+struct Key {bool state=false;uint32_t event_time_ms(){return clock_ms;}bool is_physically_pressed(){return state;}} key_btn;
 bool normal_device_detail_active=true,normal_device_detail_online=true,normal_ha_api_connected=true;
 bool normal_device_detail_curtain_adjust_active=false,normal_detail_light_mode_adjusting=false,normal_detail_light_mode_rotated=false;
 bool normal_detail_exit_switch_ready=false,normal_detail_exit_light_ready=false,normal_detail_exit_settings_ready=false,normal_detail_exit_allowed=false;
@@ -87,6 +91,12 @@ BODY
 }
 void turn(int direction){
 ROTATION
+}
+bool direct_due(){
+DIRECT_DUE
+}
+void direct_run(){
+DIRECT_RUN
 }
 void enter_detail(int detail_kind){
 ENTRY
@@ -197,8 +207,35 @@ int main(){
  reset();custom_logic_entity_sub::detail.google_timer=true;custom_logic_entity_sub::detail.timer_source="sensor.kitchen_pe_timer_feed";knob_voice_timer_command.calls=0;release();
  assert(!knob_voice_timer_command.calls);
  custom_logic_entity_sub::detail.google_timer=false;custom_logic_entity_sub::detail.timer_source.clear();
+ // Optional direct run: one quick action fires once at DIRECT_MS while the knob is still held,
+ // and the rest of that hold does nothing more (no list, no release action, no reset).
+ reset();onx_playlist::direct.enabled=1;normal_device_detail_kind=NORMAL_DEVICE_DETAIL_KIND_AUTOMATION;
+ configured_entity="media_player.room";playlist_enabled=true;playlist.count=1;key_btn.state=true;
+ key_press_started_ms=clock_ms-(onx_playlist::DIRECT_MS-1);assert(!direct_due());
+ key_press_started_ms=clock_ms-onx_playlist::DIRECT_MS;assert(direct_due());direct_run();
+ assert(emit_normal_playlist_action.calls==1&&key_long_press_handled&&!normal_clear_wifi_allowed);
+ assert(emit_normal_playlist_action.entity=="media_player.room"&&emit_normal_playlist_action.value=="media_player.room:shown");
+ assert(!direct_due());
+ key_btn.state=false;key_press_started_ms=clock_ms-1500;release();
+ assert(emit_normal_playlist_action.calls==1&&!onx_playlist::browser.open&&!onx_controls::presses);
+ // Released before it ran: cancelled, and never the list or a press.
+ reset();onx_playlist::direct.enabled=1;playlist_enabled=true;playlist.count=1;key_press_started_ms=clock_ms-500;release();
+ assert(key_long_press_handled&&!onx_playlist::browser.open&&!onx_controls::presses&&!emit_normal_playlist_action.calls);
+ // A short press still presses.
+ reset();onx_playlist::direct.enabled=1;playlist_enabled=true;playlist.count=1;key_press_started_ms=clock_ms-100;release();
+ assert(onx_controls::presses==1&&!emit_normal_playlist_action.calls);
+ // Offline: no direct run.
+ reset();onx_playlist::direct.enabled=1;playlist_enabled=true;playlist.count=1;normal_device_detail_online=false;
+ key_btn.state=true;key_press_started_ms=clock_ms-onx_playlist::DIRECT_MS;assert(!direct_due());
+ // Two quick actions, or the option off: the list opens as before.
+ reset();onx_playlist::direct.enabled=1;playlist_enabled=true;playlist.count=2;key_btn.state=true;
+ key_press_started_ms=clock_ms-onx_playlist::DIRECT_MS;assert(!direct_due());
+ key_btn.state=false;release();assert(onx_playlist::browser.open&&!emit_normal_playlist_action.calls);
+ reset();onx_playlist::direct.enabled=0;playlist_enabled=true;playlist.count=1;key_btn.state=true;
+ key_press_started_ms=clock_ms-onx_playlist::DIRECT_MS;assert(!direct_due());
+ key_btn.state=false;release();assert(onx_playlist::browser.open&&!emit_normal_playlist_action.calls);
 }
-'''.replace('KINDS', kinds).replace('BODY', body).replace('ROTATION', rotation).replace('ENTRY', entry).replace('OVERLAY', overlay)
+'''.replace('KINDS', kinds).replace('BODY', body).replace('ROTATION', rotation).replace('ENTRY', entry).replace('OVERLAY', overlay).replace('DIRECT_DUE', direct_due).replace('DIRECT_RUN', direct_run)
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
             (path / 'test.cpp').write_text(code)

@@ -78,6 +78,14 @@ then release. Turn through the Settings-style list and press your choice. The
 knob sends the action and **returns to the player automatically**. A checkmark
 means the request was sent; the player may take a moment to start.
 
+With **Run a single quick action directly** turned on in device settings, a
+control that has exactly one entry skips the list: hold for **one second** and
+the knob sends that action while you are still holding. Nothing else happens for
+the rest of that hold; releasing does not open the list, close the control or
+send anything more. The knob stays on the control unless the action itself moves
+it. Release before the second is up to cancel. Controls with two or more entries
+keep the list.
+
 [Media controls and holding gestures](knob-controls.md#music-and-playlists)
 
 ## Sensors and graphs

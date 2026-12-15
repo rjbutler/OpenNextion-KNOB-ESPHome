@@ -9,6 +9,9 @@ constexpr size_t MAX_ENTRIES = 8;
 // Quick actions: the hold cue appears after CUE_MS (a normal press is shorter),
 // releasing between OPEN_MS and BACK_MS opens or closes the list.
 constexpr uint32_t CUE_MS = 350, OPEN_MS = 800, BACK_MS = 2000;
+// Optional: a control with exactly one quick action runs it after DIRECT_MS of
+// holding, without opening the list. The rest of that hold does nothing more.
+constexpr uint32_t DIRECT_MS = 1000;
 struct Entry { char name[49]{}, action[129]{}; };
 struct Config {
   uint32_t magic{0x4F4E5851};
@@ -17,6 +20,12 @@ struct Config {
   Entry entries[MAX_ENTRIES]{};
 };
 inline onx_memory::PagedArray<Config, onx_memory::ENTRY_COUNT> configs;
+struct DirectSetting { uint32_t magic{0x4F4E5855}; uint8_t enabled{0}; };
+inline DirectSetting direct;
+// The action a hold runs directly, or nullptr when the list behaves as usual.
+inline const Entry *direct_entry(const Config *list) {
+  return direct.enabled && list != nullptr && list->count == 1 ? &list->entries[0] : nullptr;
+}
 struct Browser {
   std::string entity;
   int selected{0};

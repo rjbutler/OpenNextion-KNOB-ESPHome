@@ -3856,7 +3856,18 @@ script:
           }
           if (holding) lv_obj_add_flag(id(normal_playlist_roller)->obj, LV_OBJ_FLAG_HIDDEN);
           else lv_obj_clear_flag(id(normal_playlist_roller)->obj, LV_OBJ_FLAG_HIDDEN);
-          if (holding) {
+          const auto *direct = onx_playlist::direct_entry(list);
+          if (holding && direct != nullptr) {
+            lv_obj_clear_flag(id(normal_playlist_hint),LV_OBJ_FLAG_HIDDEN);
+            lv_obj_clear_flag(id(normal_playlist_rows), LV_OBJ_FLAG_HIDDEN);
+            onx_render::label(id(normal_playlist_heading), "Keep holding");
+            onx_render::label(id(normal_playlist_rows), onx_media::display_text(direct->name).c_str());
+            onx_render::label(id(normal_playlist_hint), "Release to cancel");
+            lv_obj_clear_flag(id(normal_playlist_hold_bar), LV_OBJ_FLAG_HIDDEN);
+            lv_bar_set_value(id(normal_playlist_hold_bar),
+                std::min<uint32_t>(100, (held - onx_playlist::CUE_MS) * 100 / (onx_playlist::DIRECT_MS - onx_playlist::CUE_MS)), LV_ANIM_OFF);
+            lv_obj_set_style_bg_color(id(normal_playlist_hold_bar), lv_color_hex(0x62B0FF), LV_PART_INDICATOR);
+          } else if (holding) {
             lv_obj_clear_flag(id(normal_playlist_hint),LV_OBJ_FLAG_HIDDEN);
             lv_obj_clear_flag(id(normal_playlist_rows), LV_OBJ_FLAG_HIDDEN);
             const bool ready = held >= onx_playlist::OPEN_MS;

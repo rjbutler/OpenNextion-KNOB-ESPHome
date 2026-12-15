@@ -149,7 +149,10 @@ binary_sensor:
                       !id(ui_presenter)->is_standby_active() && id(normal_device_detail_active) && entity_detail_page &&
                       id(normal_device_detail_online) && id(normal_ha_api_connected)) {
                     const auto *list = onx_entity_config::playlists_for_ui(id(normal_device_detail_index), pressed_entity);
-                    if (list != nullptr && onx_playlist::medium_press(held_ms)) {
+                    if (onx_playlist::direct_entry(list) != nullptr && held_ms >= onx_playlist::CUE_MS) {
+                      // Released before the single quick action ran: cancel.
+                      id(key_long_press_handled) = true;
+                    } else if (list != nullptr && onx_playlist::medium_press(held_ms)) {
                       custom_logic_entity_sub::select_control_entity(pressed_entity);
                       onx_playlist::browser.toggle(pressed_entity);
                       id(key_long_press_handled) = true;
@@ -792,6 +795,39 @@ interval:
                 id(normal_ha_added) = false;
                 id(normal_ha_api_connected) = false;
                 App.safe_reboot();
+      - if:
+          condition:
+            lambda: |-
+              // A control with one quick action, run directly: the hold runs it once at
+              // DIRECT_MS, then the rest of that hold (exit, release, reset) does nothing.
+              if (id(screen_off_state) || !id(key_btn).state || !id(key_btn).is_physically_pressed() ||
+                  !id(ui_presenter)->is_normal_mode_active() || id(ui_presenter)->is_standby_active() ||
+                  id(key_long_press_handled) || id(detail_long_press_exit_fired) ||
+                  !id(normal_device_detail_active) || !id(normal_device_detail_online) || !id(normal_ha_api_connected) ||
+                  id(normal_device_detail_curtain_adjust_active) ||
+                  millis() - id(key_press_started_ms) < onx_playlist::DIRECT_MS)
+                return false;
+              const int kind = id(normal_device_detail_kind);
+              if (kind != NORMAL_DEVICE_DETAIL_KIND_SWITCH && kind != NORMAL_DEVICE_DETAIL_KIND_LIGHT &&
+                  kind != NORMAL_DEVICE_DETAIL_KIND_PLUG && kind != NORMAL_DEVICE_DETAIL_KIND_CURTAIN &&
+                  kind != NORMAL_DEVICE_DETAIL_KIND_AUTOMATION)
+                return false;
+              const auto entity = onx_timer::popup.visible && onx_timer::popup.companion
+                  ? onx_timer::popup.entity : id(ui_presenter)->get_normal_device_entity_id(id(normal_device_detail_index));
+              return onx_playlist::direct_entry(onx_entity_config::playlists_for_ui(id(normal_device_detail_index), entity)) != nullptr;
+          then:
+            - lambda: |-
+                const auto entity = onx_timer::popup.visible && onx_timer::popup.companion
+                    ? onx_timer::popup.entity : id(ui_presenter)->get_normal_device_entity_id(id(normal_device_detail_index));
+                const auto *entry = onx_playlist::direct_entry(onx_entity_config::playlists_for_ui(id(normal_device_detail_index), entity));
+                if (entry == nullptr) return;
+                id(key_long_press_handled) = true;
+                id(normal_clear_wifi_allowed) = false;
+                onx_playlist::browser.clear();
+                ESP_LOGI("input", "Direct quick action %s for %s", entry->action, entity.c_str());
+                id(emit_normal_playlist_action).execute(std::string(entry->action), entity, onx_controls::shown_value(entity));
+                id(refresh_normal_playlist).execute();
+                id(ui_presenter)->notify_user_activity();
       - if:
           condition:
             lambda: |-

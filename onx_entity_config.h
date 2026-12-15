@@ -35,6 +35,7 @@ template<typename F> inline std::string build_json(F &&fill) {
 
 inline esphome::ESPPreferenceObject behavior_preference;
 inline esphome::ESPPreferenceObject hold_cue_preference;
+inline esphome::ESPPreferenceObject direct_action_preference;
 inline esphome::ESPPreferenceObject media_clock_preference;
 inline esphome::ESPPreferenceObject display_preference;
 inline esphome::ESPPreferenceObject orientation_preference;
@@ -85,6 +86,10 @@ inline void load_display_settings() {
   onx_display_settings::HoldCue hold_saved{};
   if(hold_cue_preference.load(&hold_saved) && hold_saved.magic==0x4F4E5848 && hold_saved.show<=1)
     onx_display_settings::hold_cue=hold_saved;
+  direct_action_preference=esphome::global_preferences->make_preference<onx_playlist::DirectSetting>(esphome::fnv1_hash("onx.direct_action.v1"));
+  onx_playlist::DirectSetting direct_saved{};
+  if(direct_action_preference.load(&direct_saved) && direct_saved.magic==0x4F4E5855 && direct_saved.enabled<=1)
+    onx_playlist::direct=direct_saved;
   media_clock_preference=esphome::global_preferences->make_preference<onx_display_settings::MediaClock>(esphome::fnv1_hash("onx.media_clock.v1"));
   onx_display_settings::MediaClock clock_saved{};
   if(media_clock_preference.load(&clock_saved) && clock_saved.magic==0x4F4E584B && clock_saved.show<=1)
@@ -140,6 +145,16 @@ inline bool save_hold_cue(const std::string &value) {
   if(next.show==onx_display_settings::hold_cue.show)return true;
   if(!hold_cue_preference.save(&next) || !esphome::global_preferences->sync())return false;
   onx_display_settings::hold_cue=next;return true;
+}
+
+inline bool save_direct_action(const std::string &value) {
+  if(value.empty())return true;
+  if(value!="0" && value!="1")return false;
+  load_display_settings();
+  auto next=onx_playlist::direct;next.enabled=value=="1";
+  if(next.enabled==onx_playlist::direct.enabled)return true;
+  if(!direct_action_preference.save(&next) || !esphome::global_preferences->sync())return false;
+  onx_playlist::direct=next;return true;
 }
 
 inline bool save_media_clock(const std::string &value) {

@@ -233,6 +233,7 @@ onx_config_web:
         root["media_view"] = onx_display_settings::media_style.material?"material":"classic";
         root["clock_seconds_ring"] = onx_display_settings::behavior.clock_seconds?"1":"0";
         root["hold_cue"] = onx_display_settings::hold_cue.show?"1":"0";
+        root["direct_action"] = onx_playlist::direct.enabled?"1":"0";
         root["media_clock"] = onx_display_settings::media_clock.show?"1":"0";
         onx_clock_sensors::load();
         root["clock_temperature"] = std::string(onx_clock_sensors::config.temperature);
@@ -260,6 +261,7 @@ onx_config_web:
           (!query.orientation.empty() && !onx_display_settings::parse_orientation(query.orientation,orientation)) ||
           (!query.clock_seconds_ring.empty() && query.clock_seconds_ring!="0" && query.clock_seconds_ring!="1") ||
           (!query.hold_cue.empty() && query.hold_cue!="0" && query.hold_cue!="1") ||
+          (!query.direct_action.empty() && query.direct_action!="0" && query.direct_action!="1") ||
           (!query.media_clock.empty() && query.media_clock!="0" && query.media_clock!="1") ||
           (query.clock_temperature!="none" && !onx_clock_sensors::valid(query.clock_temperature)) ||
           (query.clock_humidity!="none" && !onx_clock_sensors::valid(query.clock_humidity)) ||
@@ -296,7 +298,8 @@ onx_config_web:
           !onx_assist_external::save_close(query.assist_close) ||
           !onx_assist_external::save_countdown(query.assist_countdown))
         return onx_entity_config::error("Could not save Assist settings; retry");
-      if (!onx_entity_config::save_hold_cue(query.hold_cue) || !onx_entity_config::save_media_clock(query.media_clock))
+      if (!onx_entity_config::save_hold_cue(query.hold_cue) || !onx_entity_config::save_direct_action(query.direct_action) ||
+          !onx_entity_config::save_media_clock(query.media_clock))
         return onx_entity_config::error("Could not persist appearance settings; retry");
       id(refresh_normal_media_clock).execute();
       id(lcd_display)->set_hardware_orientation(onx_display_settings::orientation.turns);

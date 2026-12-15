@@ -44,6 +44,8 @@ in that player's **Playlists** tab first. On the knob:
 Continue holding past the playlist cue (about 1.5 seconds total) to return to the
 device list instead. You can also use the playlist hold-and-release gesture to
 close the list. Without playlists configured, the normal shorter return hold applies.
+If **Run a single quick action directly** is on and the control has only one entry,
+holding for one second sends it instead, and the rest of that hold does nothing.
 Holding and turning in the player skips tracks where the player supports it.
 
 ## Your own turn and press actions
