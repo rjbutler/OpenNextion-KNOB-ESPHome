@@ -51,8 +51,9 @@ struct UI {
 } ui;auto *ui_presenter=&ui;
 struct Mode {bool is_provisioning_mode_enabled(){return false;}} mode;auto *mode_manager=&mode;
 struct Script {
- unsigned calls{0};bool previous=false;
+ unsigned calls{0};bool previous=false;std::string entity,value;
  void execute(int,bool prev){++calls;previous=prev;}
+ void execute(std::string,std::string e,std::string v){++calls;entity=e;value=v;}
  template<class... T> void execute(T...){++calls;}
  void turn_off(){}
 } exit_standby_mode,ha_screen_off,retry_normal_entity_state,refresh_normal_automation_detail_page,
@@ -67,6 +68,7 @@ void select_control_entity(const std::string &){}
 }
 namespace onx_controls {
 unsigned presses=0,rotations=0,cycles=0,resumes=0;
+std::string shown_value(const std::string &id){return id+":shown";}
 bool resumable=false;
 bool resume_idle_media(const std::string &){if(!resumable)return false;++resumes;return true;}
 void rotate(const std::string &,int){++rotations;}
@@ -164,6 +166,8 @@ int main(){
  key_long_press_handled=false;key_press_started_ms=1900;turn(1);
  assert(onx_playlist::browser.selected==1&&!onx_controls::rotations&&!emit_normal_media_track.calls);
  release();assert(emit_normal_playlist_action.calls==1&&!onx_controls::presses&&!onx_playlist::browser.open);
+ // Quick actions receive the opened control and the value it shows.
+ assert(emit_normal_playlist_action.entity=="media_player.room"&&emit_normal_playlist_action.value=="media_player.room:shown");
  key_long_press_handled=false;key_press_started_ms=1900;release();
  assert(!onx_playlist::browser.open&&emit_normal_playlist_action.calls==1);
  reset();playlist_enabled=true;key_press_started_ms=1801;release();

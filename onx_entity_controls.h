@@ -152,6 +152,14 @@ inline bool resume_idle_media(const std::string &id) {
   request(*d, "media_player.media_play", "state", "", "playing");
   return true;
 }
+// What the opened control shows: the previewed choice not yet confirmed with a
+// press, otherwise its current value. Quick actions pass it as `value`.
+inline std::string shown_value(const std::string &id) {
+  const auto *d = entity_detail(id);
+  if (!d) return "";
+  if (control_entity == id && !control_preview.empty()) return control_preview;
+  return effective(*d, setting(*d));
+}
 inline void press(const std::string &id) {
   select_control_entity(id);
   const auto *d = entity_detail(id);

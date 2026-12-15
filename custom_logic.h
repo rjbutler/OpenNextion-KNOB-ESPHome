@@ -734,6 +734,13 @@ inline std::string build_ha_action_variables(const std::string &entity,int delta
   std::string result;serializeJson(doc,result);return "{{ "+result+" }}";
 }
 
+// Quick actions: the opened control and the value it shows (a select's previewed option).
+inline std::string build_quick_action_variables(const std::string &entity,const std::string &value) {
+  auto doc=make_psram_json_document();
+  doc["knob_entity"]=entity;doc["value"]=value;
+  std::string result;serializeJson(doc,result);return "{{ "+result+" }}";
+}
+
 inline bool is_configurable_device_slot(size_t slot) {
   return slot < CONFIGURABLE_DEVICE_SLOT_COUNT;
 }

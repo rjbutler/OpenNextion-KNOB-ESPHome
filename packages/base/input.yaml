@@ -157,7 +157,8 @@ binary_sensor:
                                onx_playlist::browser.entity == pressed_entity && held_ms < onx_playlist::OPEN_MS) {
                       auto &browser = onx_playlist::browser;
                       if (browser.selected >= 0 && browser.selected < list->count) {
-                        id(emit_normal_playlist_action).execute(std::string(list->entries[browser.selected].action));
+                        id(emit_normal_playlist_action).execute(std::string(list->entries[browser.selected].action),
+                            pressed_entity, onx_controls::shown_value(pressed_entity));
                         browser.clear();
                       }
                       id(key_long_press_handled) = true;

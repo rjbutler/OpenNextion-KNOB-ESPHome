@@ -3776,9 +3776,13 @@ script:
                 onx_media::transport.show(id(ui_presenter)->get_normal_device_entity_id(detail_index), previous, millis());
             - script.execute: refresh_normal_media_overlay
 
+  # Quick actions receive knob_entity and value (what the control shows, such
+  # as a select's previewed option) as variables.
   - id: emit_normal_playlist_action
     parameters:
       action: string
+      entity: string
+      value: string
     then:
       - if:
           condition:
@@ -3789,6 +3793,8 @@ script:
                 data:
                   entity_id: !lambda return action;
                   skip_condition: "false"
+                data_template:
+                  variables: !lambda return custom_logic::build_quick_action_variables(entity, value);
             - script.execute: show_normal_action_sent
       - if:
           condition:
@@ -3798,6 +3804,8 @@ script:
                 service: script.turn_on
                 data:
                   entity_id: !lambda return action;
+                data_template:
+                  variables: !lambda return custom_logic::build_quick_action_variables(entity, value);
 
             - script.execute: show_normal_action_sent
   - id: refresh_normal_playlist

@@ -201,7 +201,10 @@ int main() {
   assert(settings(d).size() == 1); // No unsupported oscillation/direction/presets.
   cancel_controls(); d.entity_id = "select.test"; d.state = "Eco, quiet";
   d.options = "[\"Eco, quiet\", \"Owner's preset\"]";
+  assert(shown_value(d.entity_id) == "Eco, quiet");
   rotate(d.entity_id, 1); assert(control_commands.empty());
+  // Quick actions see the previewed option before it is confirmed.
+  assert(shown_value(d.entity_id) == "Owner's preset");
   assert(control_preview == "Owner's preset"); press(d.entity_id);
   assert(control_commands[0].service == "select.select_option");
   assert(control_commands[0].values[0].parameter == "option");
