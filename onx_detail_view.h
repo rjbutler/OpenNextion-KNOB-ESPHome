@@ -5,7 +5,8 @@
 #include "onx_display_settings.h"
 #include <cstdio>
 namespace onx_detail_view {
-struct Line { std::string text; int y, size, width; uint32_t color{0xFFFFFF}; int x{0}; };
+// lines > 1: the renderer wraps the text (see onx_render::wrap_value).
+struct Line { std::string text; int y, size, width; uint32_t color{0xFFFFFF}; int x{0}; int lines{1}; };
 struct View {
   std::string layout{"value"}, icon, symbol;
   Line badge{"", 36, 16, 156}, value{"--", 75, 32, 208}, context{"", 119, 16, 200},
@@ -219,6 +220,8 @@ inline View build(const std::string &entity, const std::string &name) {
     v.icon_x = 0; v.icon_y = 134; v.icon_size = 40;
     v.hint.y = 60; v.hint.size = 12;
     if (v.hint.text.empty() && selection) v.hint.text = "Press to confirm";
+    // Long option names (playlists, say) wrap to two lines; a smaller icon makes room.
+    if (selection && v.value.text.size() > 14) { v.value.lines = 2; v.icon_y = 152; v.icon_size = 28; }
   }
   if (has_prefix(entity,"sensor.")) {
     const int i=onx_sensor_view::index(entity);
@@ -347,6 +350,7 @@ inline View carousel(const std::string &entity, const std::string &name) {
     v.name.y = domain == "climate" ? 145 : 151;
   }
   if (v.value.text.size() > 14) v.value.size = 24;
+  if (v.value.lines > 1) { v.value.y = 80; v.name.y = 150; }
   return v;
 }
 // LVGL keeps the unscaled object box and scales about its center.

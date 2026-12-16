@@ -26,6 +26,27 @@ inline void style_text_font(lv_obj_t *widget, const lv_font_t *font, lv_style_se
 inline void label(lv_obj_t *widget, const char *text) {
   onx_emoji::set_label(widget, text);
 }
+// Wrap a value onto at most two lines: the large font when it fits, else the
+// small one, ending in "…" if still too long. The text is centred vertically in
+// the two-line box of the large font that starts at y.
+inline void wrap_value(lv_obj_t *widget, const char *text, int32_t y, int32_t width,
+                       const lv_font_t *large, const lv_font_t *small) {
+  const int32_t box = 2 * lv_font_get_line_height(large);
+  lv_point_t size;
+  lv_text_get_size(&size, text, large, 0, 0, width, LV_TEXT_FLAG_NONE);
+  const lv_font_t *font = large;
+  if (size.y > box) {
+    font = small;
+    lv_text_get_size(&size, text, small, 0, 0, width, LV_TEXT_FLAG_NONE);
+  }
+  const int32_t lines_height = 2 * lv_font_get_line_height(font);
+  const int32_t height = size.y < lines_height ? size.y : lines_height;
+  lv_obj_set_style_text_font(widget, font, 0);
+  lv_label_set_long_mode(widget, LV_LABEL_LONG_DOT);
+  lv_obj_set_width(widget, width);
+  lv_obj_set_height(widget, height);
+  lv_obj_set_y(widget, y + (box - height) / 2);
+}
 inline void image(lv_obj_t *widget, const void *source) {
   if (lv_img_get_src(widget) != source) lv_img_set_src(widget, source);
 }

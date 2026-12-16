@@ -402,6 +402,12 @@ script:
               lv_obj_set_y(w.value, view.value.y);
               lv_obj_set_style_text_font(w.value,
                   view.value.size == 32 ? id(fonts_MiSans_Medium_32)->get_lv_font() : id(fonts_MiSans_Medium_24)->get_lv_font(), 0);
+              if (view.value.lines > 1) {
+                onx_render::wrap_value(w.value, view.value.text.c_str(), view.value.y, view.value.width,
+                    id(fonts_MiSans_Medium_24)->get_lv_font(), id(fonts_MiSans_Medium_18)->get_lv_font());
+              } else {
+                lv_obj_set_width(w.value, 216); lv_obj_set_height(w.value, 44);
+              }
               set_hidden(w.value, false);
               lv_obj_set_y(w.icon_switch, onx_detail_view::image_object_y(view.icon_y, view.icon_size));
               lv_image_set_scale(w.icon_switch, view.icon_size * 256 / 80);
@@ -837,8 +843,13 @@ script:
             };
             line(id(normal_detail_badge), view.badge);
             line(id(normal_automation_detail_action), view.value);
-            lv_obj_set_height(id(normal_automation_detail_action), 40);
-            lv_label_set_long_mode(id(normal_automation_detail_action), LV_LABEL_LONG_DOT);
+            if (view.value.lines > 1) {
+              onx_render::wrap_value(id(normal_automation_detail_action), view.value.text.c_str(), view.value.y,
+                  view.value.width, id(fonts_MiSans_Medium_24)->get_lv_font(), id(fonts_MiSans_Medium_18)->get_lv_font());
+            } else {
+              lv_obj_set_height(id(normal_automation_detail_action), 40);
+              lv_label_set_long_mode(id(normal_automation_detail_action), LV_LABEL_LONG_DOT);
+            }
             line(id(normal_detail_context), view.context);
             line(id(normal_detail_hint), view.hint);
             line(id(normal_automation_detail_title), view.name);
